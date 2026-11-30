@@ -148,6 +148,27 @@ let siguiente = 0;
 export const colorSiguiente = () =>
   PALETA_CAPAS[siguiente++ % PALETA_CAPAS.length];
 
+/**
+ * UN NOMBRE QUE NO CHOQUE CON LOS QUE YA ESTAN EN LA MESA.
+ *
+ * Dos capas con el mismo nombre son dos respuestas a la misma pregunta sin
+ * nada que diga cual contesta a que: ya paso con las dos edificaciones y vuelve
+ * a pasar con cada analisis que se repite cambiando un parametro. En el informe
+ * es peor, porque alli las secciones solo se distinguen por el titulo.
+ *
+ * No se impide repetir —a veces se quiere la misma capa dos veces, con filtros
+ * distintos—: se numera, que deja ver que hay dos y cual llego despues.
+ */
+export function nombreLibre(nombre: string, usados: Iterable<string>): string {
+  const tomados = new Set(usados);
+  if (!tomados.has(nombre)) return nombre;
+  for (let n = 2; n < 1000; n++) {
+    const prueba = `${nombre} (${n})`;
+    if (!tomados.has(prueba)) return prueba;
+  }
+  return nombre;
+}
+
 /** Un identificador que no choca con los ya repartidos. */
 export const idNuevo = () => `c${Date.now()}${siguiente}`;
 

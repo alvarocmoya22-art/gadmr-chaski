@@ -38,7 +38,7 @@ import PanelInforme, {
 } from "./components/PanelInforme";
 import PanelBase from "./components/PanelBase";
 import Lamina from "./components/Lamina";
-import { leerArchivo, type Capa } from "./lib/cargar";
+import { leerArchivo, nombreLibre, type Capa } from "./lib/cargar";
 import {
   cajaDeCapa,
   piezasDe,
@@ -231,11 +231,30 @@ export default function App() {
     [],
   );
 
+  /*
+   * TODO LO QUE ENTRA EN LA MESA PASA POR AQUI, para no repetir nombre.
+   *
+   * Da igual si viene del catalogo, de un archivo, de una herramienta, de un
+   * flujo o del informe: si ya hay una capa que se llama asi, la nueva se
+   * numera. Dos capas con el mismo nombre son dos respuestas sin forma de
+   * saber cual contesta a que, y en el informe son dos secciones con el mismo
+   * titulo —que fue exactamente lo que salio impreso con dos «Puntos
+   * calientes · Equipamientos» uno debajo del otro—.
+   */
+  const sinChocar = (nuevas: Capa[], previas: Capa[]): Capa[] => {
+    const usados = previas.map((c) => c.nombre);
+    return nuevas.map((c) => {
+      const nombre = nombreLibre(c.nombre, usados);
+      usados.push(nombre);
+      return nombre === c.nombre ? c : { ...c, nombre };
+    });
+  };
+
   /** Mete capas nuevas en la lista y deja el mapa mirándolas. */
   const recibir = useCallback(
     (nuevas: Capa[]) => {
       if (nuevas.length === 0) return;
-      setCapas((previas) => [...previas, ...nuevas]);
+      setCapas((previas) => [...previas, ...sinChocar(nuevas, previas)]);
       const caja = cajaDeCapa(nuevas[0]);
       /*
        * Una caja imposible no se usa, y se dice.
@@ -426,7 +445,10 @@ export default function App() {
           setCalculando(false);
           return;
         }
-        setCapas((previas) => [salida.capa, ...previas]);
+        setCapas((previas) => [
+          ...sinChocar([salida.capa], previas),
+          ...previas,
+        ]);
         setUltimo({
           puntos: salida.puntos ?? [],
           ambito: salida.ambito ?? null,
@@ -470,10 +492,10 @@ export default function App() {
        */
       const ultima = [...nuevas].reverse().find((m) => m.capa)?.capa;
       if (ultima) {
-        setCapas((previas) => [
-          ultima,
-          ...previas.filter((c) => c.id !== ultima.id),
-        ]);
+        setCapas((previas) => {
+          const resto = previas.filter((c) => c.id !== ultima.id);
+          return [...sinChocar([ultima], resto), ...resto];
+        });
         setUltimo({ puntos: [], ambito: null, capaId: ultima.id });
       }
       const fallo = nuevas.find((m) => m.estado === "mal");
@@ -489,7 +511,9 @@ export default function App() {
   /** Deja en la mesa la capa que produjo un paso. */
   const guardarDeFlujo = useCallback((c: Capa) => {
     setCapas((previas) =>
-      previas.some((x) => x.id === c.id) ? previas : [c, ...previas],
+      previas.some((x) => x.id === c.id)
+        ? previas
+        : [...sinChocar([c], previas), ...previas],
     );
   }, []);
 
@@ -717,10 +741,10 @@ export default function App() {
 
       // Las del informe anterior se van; las del usuario se quedan aunque se
       // llamen igual, porque no llevan la marca.
-      setCapas((previas) => [
-        ...nuevas,
-        ...previas.filter((c) => !c.delInforme),
-      ]);
+      setCapas((previas) => {
+        const resto = previas.filter((c) => !c.delInforme);
+        return [...sinChocar(nuevas, resto), ...resto];
+      });
       setInforme({
         ...inf,
         secciones: [...seccionesDeAnalisis, ...inf.secciones],
@@ -1589,8 +1613,8 @@ export default function App() {
                           {a}
                         </p>
                       ))}
-                      {informe.secciones.map((s) => (
-                        <div key={s.titulo}>
+                      {informe.secciones.map((s, i) => (
+                        <div key={`${i}-${s.titulo}`}>
                           <h3 className="text-xs font-bold text-[var(--gr-tinta)]">
                             {s.titulo}
                           </h3>

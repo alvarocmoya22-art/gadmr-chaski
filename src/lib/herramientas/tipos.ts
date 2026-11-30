@@ -192,11 +192,25 @@ export function numeroDe(ctx: Contexto, clave: string, defecto: number): number 
 }
 
 /** Cómo se llama el resultado, diciendo de dónde salió. */
-export function tituloDe(ctx: Contexto, herramienta: string): { nombre: string; origen: string } {
+export function tituloDe(
+  ctx: Contexto,
+  herramienta: string,
+  /**
+   * La segunda capa, cuando es ella la que define el resultado.
+   *
+   * «Puntos calientes · Equipamientos» calculado sobre Plataformas y sobre
+   * Barrios da dos capas con el mismo nombre y cifras distintas, y en un
+   * informe salen dos secciones tituladas igual. Con «en Barrios» detrás se
+   * distinguen por lo que de verdad las separa. Va en el nombre y no solo en
+   * el origen porque el nombre es lo que se lee en la mesa y en el informe.
+   */
+  donde = '',
+): { nombre: string; origen: string } {
   const valor = ctx.valores.valor && ctx.valores.valor !== TODA_LA_CATEGORIA ? ctx.valores.valor : ''
+  const cola = donde ? ` ${donde}` : ''
   return {
-    nombre: valor ? `${herramienta} · ${valor}` : `${herramienta} · ${ctx.capa.nombre}`,
-    origen: `${herramienta} sobre ${ctx.capa.nombre}${valor ? ` (${ctx.valores.campo} = ${valor})` : ''}`,
+    nombre: (valor ? `${herramienta} · ${valor}` : `${herramienta} · ${ctx.capa.nombre}`) + cola,
+    origen: `${herramienta} sobre ${ctx.capa.nombre}${valor ? ` (${ctx.valores.campo} = ${valor})` : ''}${cola}`,
   }
 }
 

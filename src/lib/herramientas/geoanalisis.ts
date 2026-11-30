@@ -354,9 +354,9 @@ export const GEOANALISIS: Herramienta[] = [
       const rotuloEstadistico = rotuloDe(estadistico)
       const comoSeLlama =
         estadistico === 'cuenta' ? 'Conteo por zona' : `${rotuloEstadistico} por zona`
-      const { nombre, origen } = tituloDe(ctx, comoSeLlama)
+      const { nombre, origen } = tituloDe(ctx, comoSeLlama, `en ${capaZonas.nombre}`)
       return {
-        capa: capaDerivada(nombre, `${origen}, repartido en ${capaZonas.nombre}`, {
+        capa: capaDerivada(nombre, origen, {
           type: 'FeatureCollection',
           features: rasgos,
         }, {
@@ -669,7 +669,7 @@ export const GEOANALISIS: Herramienta[] = [
         resumen.push({ etiqueta: 'Fuera de toda zona', valor: `${numero(Math.round(fuera / 1000))} km` })
       }
 
-      const { nombre, origen } = tituloDe(ctx, 'Kilómetros por zona')
+      const { nombre, origen } = tituloDe(ctx, 'Kilómetros por zona', `en ${capaZonas.nombre}`)
       return {
         capa: capaDerivada(nombre, `${origen}, repartido en ${capaZonas.nombre}`, {
           type: 'FeatureCollection',
@@ -808,7 +808,11 @@ export const GEOANALISIS: Herramienta[] = [
           valor: h.zMaximo.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
         },
       ]
-      const { nombre, origen } = tituloDe(ctx, 'Puntos calientes')
+      const { nombre, origen } = tituloDe(
+        ctx,
+        'Puntos calientes',
+        capaAmbito ? `en ${capaAmbito.nombre}` : '',
+      )
       return {
         capa: capaDerivada(nombre, origen, h.geo, {
           tema: {

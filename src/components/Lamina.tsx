@@ -138,8 +138,11 @@ export default function Lamina({ informe, captura, capa, fuente, onCerrar }: Pro
           </section>
 
           <section className="lamina-cifras">
-            {informe.secciones.map((s) => (
-              <div key={s.titulo} className="lamina-bloque">
+            {/* Por posicion y no por titulo: dos secciones pueden llamarse
+                igual —el mismo analisis con otro ambito— y con la clave
+                repetida React pinta solo una de las dos. */}
+            {informe.secciones.map((s, i) => (
+              <div key={`${i}-${s.titulo}`} className="lamina-bloque">
                 <h2>{s.titulo}</h2>
                 <table>
                   <tbody>
