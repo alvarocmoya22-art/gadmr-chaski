@@ -37,9 +37,21 @@ import { leerArchivo, type Capa } from "./cargar";
 export const ORIGEN_VISOR =
   "https://alvarocmoya22-art.github.io/gadmr-visor-territorio/datos";
 
+/**
+ * QUIEN FIRMA CADA CAPA, que no es siempre el mismo.
+ *
+ * Casi todo el catálogo lo levanta y lo mantiene la Dirección de
+ * Planificación y Hábitat y Desarrollo Urbano del GADM Riobamba. Las redes de
+ * agua potable y alcantarillado no: son de Riobamba EP, la empresa pública
+ * que tiene la competencia del servicio. Son dos casas distintas, y cuando
+ * una cifra no cuadra hay que saber a cuál preguntarle, así que la capa lo
+ * dice en vez de dejarlo en «el municipio».
+ */
 export const FUENTE_MUNICIPIO =
-  "Capas del visor de territorio del GADM Riobamba. Lo derivado de OpenStreetMap " +
-  "es ODbL; la edificación del cantón es de Google Open Buildings, CC BY 4.0.";
+  "Capas del visor de territorio del GADM Riobamba, Dirección de Planificación " +
+  "y Hábitat y Desarrollo Urbano (PHDU). Las redes de agua potable y " +
+  "alcantarillado son de Riobamba EP. Lo derivado de OpenStreetMap es ODbL; " +
+  "la edificación del cantón es de Google Open Buildings, CC BY 4.0.";
 
 export interface CapaMunicipal {
   archivo: string;
@@ -195,6 +207,37 @@ export const CAPAS_MUNICIPIO: CapaMunicipal[] = [
       "166.530 edificaciones con altura ESTIMADA por modelo (±1,5–2 m), " +
       "pisos, superficie y parroquia · Google Open Buildings 2023, CC BY 4.0",
     peso: "12,7 MB",
+    pesada: true,
+  },
+  /*
+   * LAS DOS REDES SON DE RIOBAMBA EP, no de la Dirección de PHDU.
+   *
+   * Lo dice la nota de cada una porque es lo que se lee antes de traerla y lo
+   * que queda escrito en el origen de la capa. El 58 % del alcantarillado es
+   * combinado —una sola tubería para aguas servidas y para lluvia— y eso va
+   * en la nota por la misma razón: condiciona cualquier cuenta sobre
+   * tratamiento y explica los desbordes.
+   *
+   * El padrón de abonados NO se publica. Son 18.280 puntos con número de
+   * cuenta, medidor, clave catastral, dirección y fotografía: identifica un
+   * hogar. De ahí solo pueden salir agregados por manzana.
+   */
+  {
+    archivo: "red_agua_potable.geojson",
+    nombre: "Red de agua potable",
+    nota:
+      "10.443 tramos, 812 km de PVC con su diámetro · Riobamba EP, " +
+      "levantamiento de noviembre de 2026",
+    peso: "2,6 MB",
+    pesada: true,
+  },
+  {
+    archivo: "red_alcantarillado.geojson",
+    nombre: "Red de alcantarillado",
+    nota:
+      "9.167 tramos, 574 km con material, diámetro y tipo · el 58 % es " +
+      "combinado · Riobamba EP, levantamiento de noviembre de 2026",
+    peso: "2,6 MB",
     pesada: true,
   },
   {
