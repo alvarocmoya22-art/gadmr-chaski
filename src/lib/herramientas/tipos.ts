@@ -17,7 +17,17 @@
 import { capaDerivada, type Capa, type Fila, type Forma } from '../cargar'
 import { CATEGORIA, puntosDe, type PuntoAnalisis } from '../ambito'
 import { TODA_LA_CATEGORIA } from '../hotspot'
-import { RAMPA_GRADUADA, cifraLeyenda, cortesCuantil, type Tema } from '../medidas'
+import {
+  CERO_ES_NINGUNO,
+  COLOR_CERO,
+  COLOR_SIN_DATO,
+  RAMPAS,
+  ROTULO_CERO,
+  cifraLeyenda,
+  cortesCuantil,
+  type Medida,
+  type Tema,
+} from '../medidas'
 
 export type ClaveCategoria = 'accesibilidad' | 'geoproceso' | 'geoanalisis' | 'datos'
 
@@ -248,9 +258,50 @@ export function temaEscala(
   campo: string,
   unidad: string,
   notaVacio: string,
+  /**
+   * Qué mide el campo. De aquí salen la paleta, el trato del cero y el rótulo.
+   *
+   * Por omisión «cuenta», que es la rampa azul de siempre: así una herramienta
+   * que todavía no lo declare sigue saliendo como salía.
+   */
+  medida: Medida = 'cuenta',
 ): Tema {
   const conDato = valores.filter((v) => Number.isFinite(v) && v > 0)
-  const cortes = cortesCuantil(valores)
+  /*
+   * EL NUMERO DE CLASES SIGUE A LOS VALORES, no al revés.
+   *
+   * Pedir cinco clases a una capa con tres valores distintos produce dos
+   * clases vacías y una leyenda que promete una gradación que no existe.
+   * `cortesCuantil` ya tira los cortes repetidos, pero pidiendo de entrada las
+   * que caben se evita que los cuantiles partan por donde no hay nada.
+   */
+  const distintos = new Set(conDato).size
+  const cortes = cortesCuantil(valores, Math.max(2, Math.min(5, distintos)))
+  const rampa = RAMPAS[medida]
+
+  /*
+   * EL CERO Y EL SIN DATO NO SON LO MISMO, y hasta hoy se pintaban igual.
+   *
+   * Una zona con cero equipamientos es una medición: se contó y salió cero, y
+   * eso es justo lo que un informe de cobertura necesita señalar. Una zona sin
+   * dato es otra cosa: no entró en el cálculo. Las dos caían en el color más
+   * claro de la rampa, así que el mapa decía lo mismo de las dos.
+   *
+   * El cero solo se separa donde significa «ninguno». Cero minutos o cero
+   * metros es estar encima del equipamiento, que es un valor y de los buenos.
+   */
+  const hayCero = valores.some((v) => v === 0)
+  const cero =
+    CERO_ES_NINGUNO[medida] && hayCero
+      ? {
+          color: COLOR_CERO,
+          rotulo: ROTULO_CERO[medida] ?? `0 ${unidad}`.trim(),
+        }
+      : undefined
+  const hayHueco = valores.some((v) => !Number.isFinite(v))
+  const sinDato = hayHueco
+    ? { color: COLOR_SIN_DATO, rotulo: 'Sin dato' }
+    : undefined
 
   /*
    * Hay tres formas de que una escala no diga nada, y las tres acaban igual:
@@ -277,8 +328,11 @@ export function temaEscala(
       return {
         campo,
         unidad,
+        medida,
+        cero,
+        sinDato,
         cortes: [],
-        colores: [RAMPA_GRADUADA[RAMPA_GRADUADA.length - 2]],
+        colores: [rampa[rampa.length - 2]],
         notaVacio:
           bajo === alto
             ? `Todas valen ${cifraLeyenda(alto)} ${unidad}: no hay diferencias que graduar. ${notaVacio}`
@@ -287,13 +341,46 @@ export function temaEscala(
     }
   }
 
+  /*
+   * CON CLASE DE CERO, LA NOTA SOBRA.
+   *
+   * Las notas están escritas para cuando el cero se quedaba transparente:
+   * «sin color: esas zonas no recibieron ningún registro». Ahora esas zonas sí
+   * tienen color y la leyenda lo dice con su propio recuadro, así que repetirlo
+   * abajo en gris contradice lo que se acaba de ver.
+   *
+   * Si hay huecos de verdad, la nota se queda: ahí sí explica qué significa el
+   * «Sin dato» que aparece en la leyenda.
+   */
+  const nota = cero && !sinDato ? undefined : notaVacio
+
   return {
     campo,
     unidad,
+    medida,
+    cero,
+    sinDato,
     cortes,
-    colores: RAMPA_GRADUADA.slice(0, cortes.length + 1),
-    notaVacio,
+    /*
+     * Con menos de cinco clases se toman los colores de los EXTREMOS de la
+     * rampa, no los primeros. Tres tramos pintados con los tres tonos más
+     * claros se distinguen mal entre sí y dejan el mapa lavado, cuando la
+     * rampa tiene contraste de sobra para repartir.
+     */
+    colores: reparteRampa(rampa, cortes.length + 1),
+    notaVacio: nota,
   }
+}
+
+/** Toma `cuantos` colores de una rampa, repartidos de punta a punta. */
+function reparteRampa(rampa: string[], cuantos: number): string[] {
+  if (cuantos >= rampa.length) return rampa.slice(0, cuantos)
+  if (cuantos <= 1) return [rampa[rampa.length - 2]]
+  const salida: string[] = []
+  for (let i = 0; i < cuantos; i++) {
+    salida.push(rampa[Math.round((i * (rampa.length - 1)) / (cuantos - 1))])
+  }
+  return salida
 }
 
 /** Arma la capa de salida. */

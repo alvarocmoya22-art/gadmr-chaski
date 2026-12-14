@@ -1535,6 +1535,21 @@ function Leyenda({ capa: c }: { capa: Capa }) {
   if (!c.tema) return null;
   return (
             <ul className="space-y-0.5">
+              {/* El cero va primero: es la clase más baja de la escala.
+                  Separado de la rampa porque no es un tramo —«hasta 2» se
+                  tragaba el cero y el uno, que no son lo mismo— y separado
+                  del sin dato porque uno es una medición y el otro un hueco. */}
+              {c.tema.cero && (
+                <li className="flex items-center gap-1.5 text-[11px]">
+                  <span
+                    className="h-2.5 w-4 shrink-0 rounded-sm border border-[var(--gr-linea)]"
+                    style={{ backgroundColor: c.tema.cero.color }}
+                  />
+                  <span className="text-[var(--gr-tinta-2)]">
+                    {c.tema.cero.rotulo}
+                  </span>
+                </li>
+              )}
               {c.tema.coincidencias
                 ? c.tema.coincidencias.map((m) => (
                     <li
@@ -1570,6 +1585,17 @@ function Leyenda({ capa: c }: { capa: Capa }) {
                       </span>
                     </li>
                   ))}
+              {c.tema.sinDato && (
+                <li className="flex items-center gap-1.5 text-[11px]">
+                  <span
+                    className="h-2.5 w-4 shrink-0 rounded-sm border border-[var(--gr-linea)]"
+                    style={{ backgroundColor: c.tema.sinDato.color }}
+                  />
+                  <span className="text-[var(--gr-tinta-2)]">
+                    {c.tema.sinDato.rotulo}
+                  </span>
+                </li>
+              )}
               {c.tema.notaVacio && (
                 <li className="text-[11px] leading-snug text-[var(--gr-tinta-3)]">
                   {c.tema.notaVacio}

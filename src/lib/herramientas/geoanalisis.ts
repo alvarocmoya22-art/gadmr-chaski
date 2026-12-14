@@ -12,7 +12,7 @@
 import { poligonosDe } from '../geo'
 import { aMulti, intersecar, planoDe, unir, type Multi } from '../geoproceso'
 import { planoDe as _planoDe } from '../geoproceso'
-import { areaHa, areaM2, cifraLeyenda, longitudM, longitudPorZona, prepararZonas, zonaDe } from '../medidas'
+import { areaHa, areaM2, cifraLeyenda, longitudM, longitudPorZona, prepararZonas, zonaDe, PALETA_NOMINAL, COLOR_SIN_DATO } from '../medidas'
 import { ESTADISTICOS, aNumero, kMedias, necesitaCampo, resumir, type Estadistico } from '../estadistica'
 import { CELDAS_HOTSPOT, TODA_LA_CATEGORIA, calcularHotspot } from '../hotspot'
 import { piezasDe, puntosDe, recuadroDe } from '../ambito'
@@ -215,10 +215,11 @@ export const GEOANALISIS: Herramienta[] = [
                   notaVacio: 'El color va de lo más antiguo a lo más reciente.',
                 }
               : temaEscala(
-                  rasgos.map((f) => Number(f.properties?.periodo_n ?? 0)),
+                  rasgos.map((f) => Number(f.properties?.periodo_n ?? NaN)),
                   'periodo_n',
                   'periodo',
                   'El color va de lo más antiguo a lo más reciente.',
+                  'cuenta',
                 ),
           resumen,
           metodo: `${numero(rasgos.length)} registros agrupados por ${paso} según la columna «${campoFecha}», de ${info.desde.toISOString().slice(0, 10)} a ${info.hasta.toISOString().slice(0, 10)}. ${comoSeLeyo(info)}${sinFecha > 0 ? ` ${numero(sinFecha)} registros no traen fecha legible y quedaron fuera.` : ''}`,
@@ -361,10 +362,18 @@ export const GEOANALISIS: Herramienta[] = [
           features: rasgos,
         }, {
           tema: temaEscala(
-            rasgos.map((f) => Number(f.properties?.[campoSalida] ?? 0)),
+            rasgos.map((f) => Number(f.properties?.[campoSalida] ?? NaN)),
             campoSalida,
             estadistico === 'cuenta' ? 'registros' : (campoValor ?? ''),
             'Sin color: esas zonas no recibieron ningún registro.',
+            /*
+             * Con «cuenta» el cero es «ninguno» y la rampa azul es la correcta.
+             * Con una media o un máximo de un campo cualquiera, el cero es un
+             * valor como otro —una altura media de cero metros no es «ninguna
+             * altura», es un dato raro que hay que mirar— así que va como
+             * índice y sin clase de cero.
+             */
+            estadistico === 'cuenta' ? 'cuenta' : 'indice',
           ),
           resumen,
           metodo:
@@ -450,10 +459,11 @@ export const GEOANALISIS: Herramienta[] = [
           { type: 'FeatureCollection', features: salida },
           {
             tema: temaEscala(
-              salida.map((f) => Number(f.properties?.cobertura_pct ?? 0)),
+              salida.map((f) => Number(f.properties?.cobertura_pct ?? NaN)),
               'cobertura_pct',
               '% de la zona',
               'Sin color: en esas zonas no hay nada de esta capa.',
+              'porcentaje',
             ),
             resumen: [
               { etiqueta: 'Superficie repartida', valor: `${numero(Math.round(total))} ha` },
@@ -589,10 +599,11 @@ export const GEOANALISIS: Herramienta[] = [
           { type: 'FeatureCollection', features: salida },
           {
             tema: temaEscala(
-              salida.map((f) => Number(f.properties?.cubierto_pct ?? 0)),
+              salida.map((f) => Number(f.properties?.cubierto_pct ?? NaN)),
               'cubierto_pct',
               '% cubierto',
               'Sin color: esas piezas quedan fuera de toda la cobertura.',
+              'porcentaje',
             ),
             resumen: [
               { etiqueta: 'Alcanzada', valor: numero(Math.round(alcanzada)) },
@@ -676,10 +687,11 @@ export const GEOANALISIS: Herramienta[] = [
           features: rasgos,
         }, {
           tema: temaEscala(
-            rasgos.map((f) => Number(f.properties?.km ?? 0)),
+            rasgos.map((f) => Number(f.properties?.km ?? NaN)),
             'km',
             'km',
             'Sin color: por esas zonas no pasa ninguna línea de la capa.',
+            'longitud',
           ),
           resumen,
           metodo:
@@ -742,10 +754,11 @@ export const GEOANALISIS: Herramienta[] = [
           { type: 'FeatureCollection', features: rasgos },
           {
             tema: temaEscala(
-              rasgos.map((f) => Number(f.properties?.area_ha ?? 0)),
+              rasgos.map((f) => Number(f.properties?.area_ha ?? NaN)),
               'area_ha',
               'ha',
               'Sin color: piezas sin superficie medible.',
+              'superficie',
             ),
             resumen,
             metodo: `Superficie medida sobre el elipsoide WGS84, restando los huecos interiores. Cada pieza lleva su área en area_ha, así que la capa exportada ya trae el dato. Las piezas no se funden: si dos se solapan, su superficie cuenta dos veces —para evitarlo, usa Disolver.${sinClase > 0 ? ` ${numero(sinClase)} piezas no traen valor en «${campo}».` : ''}`,
@@ -906,12 +919,29 @@ export const GEOANALISIS: Herramienta[] = [
       const { nombre, origen } = tituloDe(ctx, `Agrupamiento en ${grupos}`)
       return {
         capa: capaDerivada(nombre, origen, { type: 'FeatureCollection', features: rasgos }, {
-          tema: temaEscala(
-            rasgos.map((f) => Number(f.properties?.grupo ?? 0)),
-            'grupo',
-            'nº de grupo',
-            'El color solo separa grupos: no hay un grupo «más» que otro.',
-          ),
+          /*
+           * POR CATEGORIAS, NO POR ESCALA.
+           *
+           * El grupo 5 no es «más» que el grupo 1: son dos sectores de
+           * trabajo, y el número que llevan es una etiqueta. Pintarlos con la
+           * rampa azul —de claro a oscuro según el número— decía justo lo
+           * contrario, y el propio texto de la leyenda tenía que desmentir al
+           * mapa: «el color solo separa grupos». Ahora el color solo separa de
+           * verdad, y la frase sobra.
+           */
+          tema: {
+            campo: 'grupo',
+            unidad: 'grupo',
+            medida: 'nominal',
+            coincidencias: centros.map((_, i) => ({
+              valor: i + 1,
+              color: PALETA_NOMINAL[i % PALETA_NOMINAL.length],
+              rotulo: `Grupo ${i + 1}`,
+            })),
+            // Un registro sin grupo no puede quedar transparente: un punto que
+            // no se ve es un punto que no existe para quien mira el mapa.
+            respaldo: COLOR_SIN_DATO,
+          },
           resumen,
           metodo: `K-medias sobre el plano métrico local, con semillas separadas lo más posible y ${numero(vueltasUsadas)} vueltas hasta estabilizarse. Es determinista: con los mismos datos da siempre el mismo reparto. Los centros finales quedan en ${centros.length} grupos.`,
         }),

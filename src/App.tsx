@@ -38,7 +38,7 @@ import PanelInforme, {
 } from "./components/PanelInforme";
 import PanelBase from "./components/PanelBase";
 import Lamina from "./components/Lamina";
-import { leerArchivo, nombreLibre, type Capa } from "./lib/cargar";
+import { idNuevo, leerArchivo, nombreLibre, type Capa } from "./lib/cargar";
 import {
   cajaDeCapa,
   piezasDe,
@@ -243,10 +243,22 @@ export default function App() {
    */
   const sinChocar = (nuevas: Capa[], previas: Capa[]): Capa[] => {
     const usados = previas.map((c) => c.nombre);
+    const ocupados = new Set(previas.map((c) => c.id));
     return nuevas.map((c) => {
       const nombre = nombreLibre(c.nombre, usados);
       usados.push(nombre);
-      return nombre === c.nombre ? c : { ...c, nombre };
+      /*
+       * Y EL IDENTIFICADOR TAMBIEN TIENE QUE SER UNICO.
+       *
+       * Dos capas con el mismo id son la misma capa para React, que entonces
+       * pinta una sola de las dos y deja la otra fuera de la lista, del mapa y
+       * de los desplegables de las herramientas —sin un error, solo
+       * faltando—. Pasa al recuperar una mesa cuyas capas del municipio se
+       * vuelven a pedir mientras las guardadas ya estan puestas.
+       */
+      const id = ocupados.has(c.id) ? idNuevo() : c.id;
+      ocupados.add(id);
+      return nombre === c.nombre && id === c.id ? c : { ...c, nombre, id };
     });
   };
 

@@ -233,6 +233,97 @@ export function longitudPorZona(
 }
 
 /** Rampa para los valores graduados: claro donde hay poco, oscuro donde mucho. */
+/**
+ * QUE MIDE UN RESULTADO, que no es lo mismo que cómo se guarda.
+ *
+ * Un conteo, un porcentaje y unos minutos son los tres números y los tres se
+ * pintaban con la misma rampa azul. Pero no se leen igual: en un conteo más es
+ * más y nada más; en unos minutos más es PEOR, y un mapa que pinta lo peor del
+ * mismo azul suave que lo mejor obliga a leer la leyenda para saber hacia
+ * dónde mirar. Y hay una diferencia que el azul escondía del todo: una zona
+ * con cero equipamientos y una zona de la que no se sabe nada salían iguales.
+ *
+ * Así que cada herramienta dice qué mide y de ahí salen la paleta, el número
+ * de clases, cómo se trata el cero y qué se escribe en la leyenda.
+ */
+export type Medida =
+  | "cuenta"
+  | "porcentaje"
+  | "tiempo"
+  | "distancia"
+  | "superficie"
+  | "longitud"
+  | "indice"
+  | "divergente"
+  | "nominal";
+
+/**
+ * Las rampas, de claro a oscuro, cinco pasos.
+ *
+ * Son de ColorBrewer, que es lo que usa cualquier atlas serio: están pensadas
+ * para que los pasos se distingan entre sí también en impresión en gris y para
+ * las formas más comunes de daltonismo. No se inventan aquí.
+ */
+export const RAMPAS: Record<Medida, string[]> = {
+  // Azul: más es más. La de siempre.
+  cuenta: ["#dce7f1", "#a9c6de", "#6f9ec6", "#3f76ad", "#1b4f82"],
+  // Verde azulado: una parte de un todo.
+  porcentaje: ["#e5f5f9", "#ccece6", "#66c2a4", "#2ca25f", "#006d2c"],
+  // Cálida: más minutos es peor, y el rojo lo dice sin leer la leyenda.
+  tiempo: ["#ffffb2", "#fecc5c", "#fd8d3c", "#f03b20", "#bd0026"],
+  // Cálida terrosa: más metros es peor, pero no es lo mismo que el tiempo.
+  distancia: ["#ffffd4", "#fed98e", "#fe9929", "#d95f0e", "#993404"],
+  // Verde: suelo.
+  superficie: ["#edf8e9", "#bae4b3", "#74c476", "#31a354", "#006d2c"],
+  // Gris azulado: trama, calle, kilómetros de red.
+  longitud: ["#e8eaed", "#c3cbd4", "#94a3b3", "#657a90", "#3c5266"],
+  // Morada: oferta, acceso, oportunidad. Más es mejor.
+  indice: ["#f2f0f7", "#cbc9e2", "#9e9ac8", "#756bb1", "#54278f"],
+  // Divergente: dos extremos y un centro que no es ni lo uno ni lo otro.
+  divergente: ["#2166ac", "#92c5de", "#f7f7f7", "#f4a582", "#b2182b"],
+  // Sin orden: colores que solo separan. No se usa como rampa.
+  nominal: ["#4e79a7", "#f28e2b", "#59a14f", "#b07aa1", "#76b7b2"],
+};
+
+/** Doce colores que solo separan, para lo que no tiene orden. */
+export const PALETA_NOMINAL = [
+  "#4e79a7", "#f28e2b", "#59a14f", "#e15759", "#b07aa1", "#76b7b2",
+  "#edc948", "#ff9da7", "#9c755f", "#86bcb6", "#d37295", "#8cd17d",
+];
+
+/**
+ * El color del cero y el del sin dato, que NO son el mismo.
+ *
+ * El cero es un dato: esa zona recibió cero equipamientos y eso se sabe. El
+ * sin dato es la ausencia de dato: esa zona no entró en el cálculo. Pintarlos
+ * igual —que es lo que pasaba— convierte una medición en un hueco y al revés.
+ */
+export const COLOR_CERO = "#f4f6f8";
+export const COLOR_SIN_DATO = "#d8d2cb";
+
+/** Si el cero de esta medida significa «ninguno» y merece su propia clase. */
+export const CERO_ES_NINGUNO: Record<Medida, boolean> = {
+  cuenta: true,
+  porcentaje: true,
+  superficie: true,
+  longitud: true,
+  indice: true,
+  // Cero minutos o cero metros es estar encima: es un valor, no una ausencia.
+  tiempo: false,
+  distancia: false,
+  divergente: false,
+  nominal: false,
+};
+
+/** Cómo se llama el cero de cada medida en la leyenda. */
+export const ROTULO_CERO: Partial<Record<Medida, string>> = {
+  cuenta: "Ninguno",
+  porcentaje: "Nada",
+  superficie: "Nada",
+  longitud: "Ninguna",
+  indice: "Ninguna",
+};
+
 export const RAMPA_GRADUADA = [
   "#dce7f1",
   "#a9c6de",
@@ -275,6 +366,19 @@ export interface Tema {
   respaldo?: string;
   /** Qué quiere decir que una pieza se quede sin color. */
   notaVacio?: string;
+  /**
+   * La clase del cero, cuando el cero significa «ninguno».
+   *
+   * Va aparte de los cortes porque no es un tramo: «hasta 2 registros» incluye
+   * el cero y el uno, que son cosas distintas. Con su clase propia, la leyenda
+   * dice «Ninguno» y el mapa lo pinta de un gris claro que no se confunde con
+   * el primer tramo de la rampa.
+   */
+  cero?: { color: string; rotulo: string };
+  /** Lo que se pinta donde no hay dato. Nunca el mismo color que el cero. */
+  sinDato?: { color: string; rotulo: string };
+  /** Qué mide el campo, de donde salieron la paleta y el trato del cero. */
+  medida?: Medida;
 }
 
 /**

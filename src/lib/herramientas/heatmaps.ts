@@ -274,7 +274,7 @@ export const HEATMAPS: Herramienta[] = [
       const { nombre, origen } = tituloDe(ctx, 'Mapa de gravedad')
       return {
         capa: capaDerivada(nombre, origen, { type: 'FeatureCollection', features: rasgos }, {
-          tema: temaEscala(valores, 'indice', '', 'Sin color: celdas sin ninguna oportunidad dentro del tope.'),
+          tema: temaEscala(valores, 'indice', 'oportunidades', 'Sin color: celdas sin ninguna oportunidad dentro del tope.', 'indice'),
           resumen,
           metodo:
             `Rejilla de ${numero(celda)} m recortada a ${capaAmbito ? capaAmbito.nombre : 'el recuadro de los registros'}. ` +
@@ -466,7 +466,7 @@ export const HEATMAPS: Herramienta[] = [
       const { nombre, origen } = tituloDe(ctx, 'Oferta por habitante')
       return {
         capa: capaDerivada(nombre, origen, { type: 'FeatureCollection', features: rasgos }, {
-          tema: temaEscala(porMil, 'acceso_por_1000', '', 'Sin color: zonas sin ningún equipamiento dentro del alcance.'),
+          tema: temaEscala(porMil, 'acceso_por_1000', 'por 1.000 hab', 'Sin color: zonas sin ningún equipamiento dentro del alcance.', 'indice'),
           resumen,
           metodo:
             `Dos pasos sobre un alcance de ${numero(radio)} m. Primero, cada equipamiento reparte su ` +
@@ -684,7 +684,7 @@ export const HEATMAPS: Herramienta[] = [
           origen,
           { type: 'FeatureCollection', features: rasgos },
           {
-            tema: temaEscala(kms, 'alcance_km', 'km', 'Sin color: puntos que no engancharon con la red.'),
+            tema: temaEscala(kms, 'alcance_km', 'km', 'Sin color: puntos que no engancharon con la red.', 'longitud'),
             resumen,
             metodo:
               `Desde cada punto se recorre «${capaRed.nombre}» con un Dijkstra de ${numero(minutos)} min a ${cifraLeyenda(velocidad)} km/h. ` +
@@ -863,7 +863,7 @@ export const HEATMAPS: Herramienta[] = [
           origen,
           { type: 'FeatureCollection', features: rasgos },
           {
-            tema: temaEscala(captura, 'captura_hab', 'hab', 'Sin color: equipamientos que no captan a nadie.'),
+            tema: temaEscala(captura, 'captura_hab', 'hab', 'Sin color: equipamientos que no captan a nadie.', 'cuenta'),
             resumen,
             metodo:
               `Modelo de Huff: cada zona reparte sus habitantes entre los equipamientos a menos de ${numero(tope)} m, en proporción a ${campoAtr ? `«${campoAtr}»` : 'su tamaño'} dividido por la distancia elevada a ${cifraLeyenda(beta)}. ` +

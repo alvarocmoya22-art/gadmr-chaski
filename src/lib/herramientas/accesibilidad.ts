@@ -322,10 +322,11 @@ export const ACCESIBILIDAD: Herramienta[] = [
           features: rasgos,
         }, {
           tema: temaEscala(
-            rasgos.map((f) => Number(f.properties?.[campoSalida] ?? 0)),
+            rasgos.map((f) => Number(f.properties?.[campoSalida] ?? NaN)),
             campoSalida,
             'm',
             'Sin color: registros sin distancia medible.',
+            'distancia',
           ),
           resumen,
           metodo: `Distancia en línea recta sobre el elipsoide, no por la calle: la cifra real caminando siempre es mayor, y en una trama cortada por el río o la quebrada bastante mayor. ${cuantos === 1 ? 'Se toma el destino más próximo.' : `Se promedian los ${numero(cuantos)} destinos más próximos.`} Medido contra ${numero(destinos.length)} destinos de ${capaDestinos.nombre}.`,
@@ -446,7 +447,13 @@ export const ACCESIBILIDAD: Herramienta[] = [
       const { nombre, origen } = tituloDe(ctx, 'Mapa de cercanía')
       return {
         capa: capaDerivada(nombre, origen, { type: 'FeatureCollection', features: rasgos }, {
-          tema: temaEscala(valores, 'dist_m', 'm', 'Sin color: celdas sin distancia medible.'),
+          tema: temaEscala(
+            valores,
+            'dist_m',
+            'm',
+            'Sin color: celdas sin distancia medible.',
+            'distancia',
+          ),
           resumen,
           metodo: `Rejilla de ${numero(celda)} m recortada a ${capaAmbito ? capaAmbito.nombre : 'el recuadro de los registros'}. Cada celda guarda la distancia en línea recta desde su centro ${cuantos === 1 ? 'al registro más próximo' : `a los ${numero(cuantos)} más próximos, promediada`}. En línea recta, no por la calle: la caminata real siempre es mayor.`,
         }),

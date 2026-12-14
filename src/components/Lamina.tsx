@@ -119,6 +119,12 @@ export default function Lamina({ informe, captura, capa, fuente, onCerrar }: Pro
               <div className="lamina-leyenda">
                 <strong>{capa?.nombre}</strong>
                 <ul>
+                  {leyenda.cero && (
+                    <li>
+                      <span style={{ backgroundColor: leyenda.cero.color }} />
+                      {leyenda.cero.rotulo}
+                    </li>
+                  )}
                   {leyenda.coincidencias
                     ? leyenda.coincidencias.map((m) => (
                         <li key={m.valor}>
@@ -132,6 +138,12 @@ export default function Lamina({ informe, captura, capa, fuente, onCerrar }: Pro
                           {(leyenda.cortes ?? []).length === 0 ? t : `${t} ${leyenda.unidad}`}
                         </li>
                       ))}
+                  {leyenda.sinDato && (
+                    <li>
+                      <span style={{ backgroundColor: leyenda.sinDato.color }} />
+                      {leyenda.sinDato.rotulo}
+                    </li>
+                  )}
                 </ul>
               </div>
             )}

@@ -421,10 +421,11 @@ export const GEOPROCESO: Herramienta[] = [
           { type: 'FeatureCollection', features: salida },
           {
             tema: temaEscala(
-              salida.map((f) => Number(f.properties?.area_ha ?? 0)),
+              salida.map((f) => Number(f.properties?.area_ha ?? NaN)),
               'area_ha',
               'ha',
               'Sin color: piezas sin superficie medible.',
+              'superficie',
             ),
             resumen: [
               { etiqueta: 'Piezas de solape', valor: numero(salida.length) },
@@ -588,10 +589,11 @@ export const GEOPROCESO: Herramienta[] = [
           features: salida,
         }, {
           tema: temaEscala(
-            salida.map((f) => Number(f.properties?.area_ha ?? 0)),
+            salida.map((f) => Number(f.properties?.area_ha ?? NaN)),
             'area_ha',
             'ha',
             'Sin color: piezas sin superficie medible.',
+            'superficie',
           ),
           resumen,
           metodo: `Las piezas con el mismo valor se funden en una y los límites interiores desaparecen, así que la superficie ya no cuenta dos veces lo que se solapaba.${fallidos > 0 ? ` ${numero(fallidos)} grupos con geometría inválida quedaron fuera.` : ''}`,

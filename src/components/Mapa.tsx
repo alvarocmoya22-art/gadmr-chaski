@@ -24,6 +24,7 @@ import {
   capaRotulosDe,
 } from "../config/mapasBase";
 import type { Capa } from "../lib/cargar";
+import type { Tema } from "../lib/medidas";
 import type { PuntoAnalisis } from "../lib/ambito";
 
 /** Riobamba, que es para donde se hace esto. */
@@ -78,7 +79,45 @@ function pintura(capa: Capa): unknown {
   }
   const colores = t.colores ?? [];
   const cortes = t.cortes ?? [];
-  if (cortes.length === 0) return colores[0] ?? capa.color;
+  let expr: unknown =
+    cortes.length === 0 ? (colores[0] ?? capa.color) : escalonada(t, colores, cortes);
+  /*
+   * EL CERO Y EL SIN DATO, POR DELANTE DE LA ESCALA.
+   *
+   * `step` manda todo lo que esté por debajo del primer corte al color más
+   * claro, así que una zona con cero equipamientos y otra sin dato salían
+   * exactamente iguales: el mismo azul pálido para una medición y para un
+   * hueco. Van los dos por `case` antes de la escala, cada uno con su color.
+   *
+   * Y van ANTES por otra razón: `step` con un valor nulo tumba la expresión
+   * entera y la capa se queda sin pintar. `case` evalúa solo la rama que
+   * acierta, así que lo nulo nunca llega al `step`.
+   */
+  if (t.cero) {
+    expr = ["case", ["==", ["get", t.campo], 0], t.cero.color, expr];
+  }
+  /*
+   * Y el nulo se aparta SIEMPRE, aunque el tema no traiga clase de sin dato.
+   *
+   * MapLibre avisa por consola en cuanto un `step` recibe un nulo —«expected
+   * value to be of type number, but found null»— y lo hace una vez por rasgo
+   * sin dato: una capa con doscientos huecos escribe doscientos avisos. Las
+   * capas guardadas antes de que existiera la clase de sin dato siguen
+   * llegando así, y una mesa recuperada no tiene por qué ensuciar la consola.
+   */
+  if (cortes.length > 0) {
+    expr = [
+      "case",
+      ["==", ["get", t.campo], null],
+      t.sinDato?.color ?? "rgba(0,0,0,0)",
+      expr,
+    ];
+  }
+  return expr;
+}
+
+/** La escala por tramos: un color más que cortes. */
+function escalonada(t: Tema, colores: string[], cortes: number[]): unknown {
   const expr: unknown[] = ["step", ["get", t.campo], colores[0]];
   cortes.forEach((corte, i) =>
     expr.push(corte, colores[i + 1] ?? colores[colores.length - 1]),
